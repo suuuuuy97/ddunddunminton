@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
 <title>뚠뚠 배드민턴</title>
 
 <style>
@@ -23,6 +25,17 @@ canvas{
   left:20px;
   font-size:32px;
   font-weight:bold;
+  color:#111827;
+  z-index:10;
+}
+
+#guide{
+  position:absolute;
+  top:70px;
+  left:20px;
+  font-size:18px;
+  color:#374151;
+  z-index:10;
 }
 
 #select{
@@ -33,29 +46,31 @@ canvas{
   align-items:center;
   gap:30px;
   background:rgba(255,255,255,0.9);
+  z-index:100;
 }
 
 .character{
-  width:200px;
-  height:220px;
-  border-radius:30px;
+  width:220px;
+  height:240px;
+  border-radius:35px;
   background:white;
   display:flex;
   flex-direction:column;
   justify-content:center;
   align-items:center;
   cursor:pointer;
-  font-size:28px;
-  font-weight:bold;
   transition:0.2s;
+  font-size:30px;
+  font-weight:bold;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
 }
 
 .character:hover{
-  transform:scale(1.05);
+  transform:translateY(-10px) scale(1.05);
 }
 
 .emoji{
-  font-size:80px;
+  font-size:90px;
   margin-bottom:20px;
 }
 
@@ -65,6 +80,10 @@ canvas{
 <body>
 
 <div id="score">🏸 SCORE 0</div>
+
+<div id="guide">
+마우스로 이동 · 클릭으로 스매시!
+</div>
 
 <div id="select">
 
@@ -89,80 +108,104 @@ canvas{
 
 <script>
 
-const canvas=document.getElementById('game');
-const ctx=canvas.getContext('2d');
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
 
-canvas.width=window.innerWidth;
-canvas.height=window.innerHeight;
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
 
-let score=0;
+const scoreText = document.getElementById('score');
 
-let playerEmoji='😺';
-let playerColor='#f472b6';
+let score = 0;
 
-const player={
-  x:200,
-  y:canvas.height-180,
-  swing:false
+let playerEmoji = '😺';
+let playerColor = '#f472b6';
+
+const player = {
+  x: 220,
+  y: canvas.height - 180,
+  radius: 42,
+  swing: false
 };
 
-const shuttle={
-  x:700,
-  y:250,
-  vx:-7,
-  vy:2,
-  radius:12
+const shuttle = {
+  x: canvas.width - 220,
+  y: 240,
+  radius: 12,
+  vx: -7,
+  vy: 2,
+  gravity: 0.18
 };
 
 function selectCharacter(emoji,color){
 
-  playerEmoji=emoji;
-  playerColor=color;
+  playerEmoji = emoji;
+  playerColor = color;
 
-  document.getElementById('select').style.display='none';
+  document.getElementById('select').style.display = 'none';
 }
 
-function draw(){
+function resetShuttle(){
 
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+  shuttle.x = canvas.width - 220;
+  shuttle.y = 240;
 
-  /* 배경 */
+  shuttle.vx = -7;
+  shuttle.vy = 2;
+}
 
-  ctx.fillStyle='#86efac';
+function drawBackground(){
+
+  ctx.fillStyle = '#86efac';
   ctx.fillRect(0,canvas.height-120,canvas.width,120);
 
-  /* 네트 */
-
-  ctx.fillStyle='#e5e7eb';
-  ctx.fillRect(canvas.width/2-5,canvas.height-320,10,200);
-
-  /* 플레이어 */
-
-  ctx.fillStyle=playerColor;
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 5;
 
   ctx.beginPath();
-  ctx.arc(player.x,player.y,40,0,Math.PI*2);
+  ctx.moveTo(0,canvas.height-120);
+  ctx.lineTo(canvas.width,canvas.height-120);
+  ctx.stroke();
+
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillRect(canvas.width/2-5,canvas.height-320,10,200);
+}
+
+function drawPlayer(){
+
+  ctx.fillStyle = playerColor;
+
+  ctx.beginPath();
+  ctx.arc(player.x,player.y,player.radius,0,Math.PI*2);
   ctx.fill();
 
-  ctx.font='50px serif';
+  ctx.font = '50px serif';
   ctx.fillText(playerEmoji,player.x-25,player.y+18);
 
-  const racketX=player.swing ? player.x+90 : player.x+60;
-  const racketY=player.swing ? player.y-70 : player.y-40;
+  const racketX = player.swing
+    ? player.x + 95
+    : player.x + 65;
 
-  ctx.strokeStyle='#111827';
-  ctx.lineWidth=6;
+  const racketY = player.swing
+    ? player.y - 75
+    : player.y - 45;
+
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 6;
 
   ctx.beginPath();
-  ctx.moveTo(player.x+10,player.y-10);
+  ctx.moveTo(player.x+15,player.y-10);
   ctx.lineTo(racketX,racketY);
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(racketX,racketY,24,0,Math.PI*2);
+  ctx.arc(racketX,racketY,25,0,Math.PI*2);
   ctx.stroke();
 
-  /* 셔틀콕 */
+  return { racketX, racketY };
+}
+
+function drawShuttle(){
 
   ctx.fillStyle='white';
 
@@ -170,75 +213,128 @@ function draw(){
   ctx.arc(shuttle.x,shuttle.y,shuttle.radius,0,Math.PI*2);
   ctx.fill();
 
-  /* 움직임 */
+  ctx.fillStyle='#cbd5e1';
 
-  shuttle.x+=shuttle.vx;
-  shuttle.y+=shuttle.vy;
+  ctx.beginPath();
+  ctx.moveTo(shuttle.x-6,shuttle.y+8);
+  ctx.lineTo(shuttle.x+6,shuttle.y+8);
+  ctx.lineTo(shuttle.x,shuttle.y+22);
+  ctx.fill();
+}
 
-  shuttle.vy+=0.2;
+function update(){
 
-  /* 상대 자동 리턴 */
+  ctx.clearRect(0,0,canvas.width,canvas.height);
 
-  if(shuttle.x>canvas.width-120){
+  drawBackground();
 
-    shuttle.vx=-7;
-    shuttle.vy=-6;
+  const { racketX, racketY } = drawPlayer();
+
+  drawShuttle();
+
+  shuttle.x += shuttle.vx;
+  shuttle.y += shuttle.vy;
+
+  shuttle.vy += shuttle.gravity;
+
+  /* 천장 */
+
+  if(shuttle.y < 0){
+
+    shuttle.vy *= -0.9;
   }
 
-  /* 내쪽 바닥 */
+  /* 상대 AI */
 
-  if(shuttle.y>canvas.height-120){
+  if(shuttle.x > canvas.width - 140){
 
-    shuttle.x=700;
-    shuttle.y=250;
-    shuttle.vx=-7;
-    shuttle.vy=2;
+    const targetY =
+      player.y - 120;
+
+    const diffY =
+      targetY - shuttle.y;
+
+    shuttle.vx =
+      -8 - Math.random()*2;
+
+    shuttle.vy =
+      diffY * 0.05;
+
+    shuttle.x =
+      canvas.width - 140;
+  }
+
+  /* 내 쪽 실패 */
+
+  if(
+    shuttle.y > canvas.height - 120 &&
+    shuttle.x < canvas.width/2
+  ){
+
+    score = 0;
+
+    scoreText.innerHTML =
+      '🏸 SCORE 0';
+
+    resetShuttle();
   }
 
   /* 라켓 충돌 */
 
-  const dx=shuttle.x-racketX;
-  const dy=shuttle.y-racketY;
+  const dx =
+    shuttle.x - racketX;
 
-  const distance=Math.sqrt(dx*dx+dy*dy);
+  const dy =
+    shuttle.y - racketY;
 
-  if(player.swing && distance<60){
+  const distance =
+    Math.sqrt(dx*dx + dy*dy);
 
-    shuttle.vx=10;
-    shuttle.vy=-10;
+  if(player.swing && distance < 75){
 
-    shuttle.x=racketX+20;
-    shuttle.y=racketY-20;
+    shuttle.vx = 12;
+
+    const angle =
+      (player.y - shuttle.y) * 0.08;
+
+    shuttle.vy =
+      -8 + angle;
+
+    shuttle.x =
+      racketX + 25;
+
+    shuttle.y =
+      racketY - 20;
 
     score++;
 
-    document.getElementById('score').innerHTML=
-      '🏸 SCORE '+score;
+    scoreText.innerHTML =
+      '🏸 SCORE ' + score;
   }
 
-  requestAnimationFrame(draw);
+  requestAnimationFrame(update);
 }
 
 window.addEventListener('mousemove',(e)=>{
 
-  player.x=Math.min(
-    canvas.width/2-100,
+  player.x = Math.min(
+    canvas.width/2 - 100,
     Math.max(100,e.clientX)
   );
 });
 
 window.addEventListener('click',()=>{
 
-  player.swing=true;
+  player.swing = true;
 
   setTimeout(()=>{
 
-    player.swing=false;
+    player.swing = false;
 
-  },120);
+  },130);
 });
 
-draw();
+update();
 
 </script>
 
