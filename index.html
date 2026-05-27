@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>뚠뚠 배드민턴</title>
+
+<style>
+
+body{
+  margin:0;
+  overflow:hidden;
+  background:linear-gradient(#93c5fd,#dbeafe);
+  font-family:sans-serif;
+}
+
+canvas{
+  display:block;
+}
+
+#score{
+  position:absolute;
+  top:20px;
+  left:20px;
+  font-size:32px;
+  font-weight:bold;
+}
+
+#select{
+  position:absolute;
+  inset:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:30px;
+  background:rgba(255,255,255,0.9);
+}
+
+.character{
+  width:200px;
+  height:220px;
+  border-radius:30px;
+  background:white;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  cursor:pointer;
+  font-size:28px;
+  font-weight:bold;
+  transition:0.2s;
+}
+
+.character:hover{
+  transform:scale(1.05);
+}
+
+.emoji{
+  font-size:80px;
+  margin-bottom:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="score">🏸 SCORE 0</div>
+
+<div id="select">
+
+  <div class="character" onclick="selectCharacter('😺','#f472b6')">
+    <div class="emoji">😺</div>
+    고슈냥
+  </div>
+
+  <div class="character" onclick="selectCharacter('🖤','#8b5cf6')">
+    <div class="emoji">🖤</div>
+    기므네
+  </div>
+
+  <div class="character" onclick="selectCharacter('🐰','#fb7185')">
+    <div class="emoji">🐰</div>
+    신윤굥
+  </div>
+
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let score=0;
+
+let playerEmoji='😺';
+let playerColor='#f472b6';
+
+const player={
+  x:200,
+  y:canvas.height-180,
+  swing:false
+};
+
+const shuttle={
+  x:700,
+  y:250,
+  vx:-7,
+  vy:2,
+  radius:12
+};
+
+function selectCharacter(emoji,color){
+
+  playerEmoji=emoji;
+  playerColor=color;
+
+  document.getElementById('select').style.display='none';
+}
+
+function draw(){
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  /* 배경 */
+
+  ctx.fillStyle='#86efac';
+  ctx.fillRect(0,canvas.height-120,canvas.width,120);
+
+  /* 네트 */
+
+  ctx.fillStyle='#e5e7eb';
+  ctx.fillRect(canvas.width/2-5,canvas.height-320,10,200);
+
+  /* 플레이어 */
+
+  ctx.fillStyle=playerColor;
+
+  ctx.beginPath();
+  ctx.arc(player.x,player.y,40,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.font='50px serif';
+  ctx.fillText(playerEmoji,player.x-25,player.y+18);
+
+  const racketX=player.swing ? player.x+90 : player.x+60;
+  const racketY=player.swing ? player.y-70 : player.y-40;
+
+  ctx.strokeStyle='#111827';
+  ctx.lineWidth=6;
+
+  ctx.beginPath();
+  ctx.moveTo(player.x+10,player.y-10);
+  ctx.lineTo(racketX,racketY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(racketX,racketY,24,0,Math.PI*2);
+  ctx.stroke();
+
+  /* 셔틀콕 */
+
+  ctx.fillStyle='white';
+
+  ctx.beginPath();
+  ctx.arc(shuttle.x,shuttle.y,shuttle.radius,0,Math.PI*2);
+  ctx.fill();
+
+  /* 움직임 */
+
+  shuttle.x+=shuttle.vx;
+  shuttle.y+=shuttle.vy;
+
+  shuttle.vy+=0.2;
+
+  /* 상대 자동 리턴 */
+
+  if(shuttle.x>canvas.width-120){
+
+    shuttle.vx=-7;
+    shuttle.vy=-6;
+  }
+
+  /* 내쪽 바닥 */
+
+  if(shuttle.y>canvas.height-120){
+
+    shuttle.x=700;
+    shuttle.y=250;
+    shuttle.vx=-7;
+    shuttle.vy=2;
+  }
+
+  /* 라켓 충돌 */
+
+  const dx=shuttle.x-racketX;
+  const dy=shuttle.y-racketY;
+
+  const distance=Math.sqrt(dx*dx+dy*dy);
+
+  if(player.swing && distance<60){
+
+    shuttle.vx=10;
+    shuttle.vy=-10;
+
+    shuttle.x=racketX+20;
+    shuttle.y=racketY-20;
+
+    score++;
+
+    document.getElementById('score').innerHTML=
+      '🏸 SCORE '+score;
+  }
+
+  requestAnimationFrame(draw);
+}
+
+window.addEventListener('mousemove',(e)=>{
+
+  player.x=Math.min(
+    canvas.width/2-100,
+    Math.max(100,e.clientX)
+  );
+});
+
+window.addEventListener('click',()=>{
+
+  player.swing=true;
+
+  setTimeout(()=>{
+
+    player.swing=false;
+
+  },120);
+});
+
+draw();
+
+</script>
+
+</body>
+</html>
